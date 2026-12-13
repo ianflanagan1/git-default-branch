@@ -35,7 +35,7 @@ Depend on it from another tool with:
 
 ```toml
 [tool.uv.sources]
-git-default-branch = { path = "../git-default-branch", editable = true }
+git-default-branch = { git = "https://github.com/ianflanagan1/git-default-branch", branch = "main" }
 ```
 
 ## From the command line
@@ -56,14 +56,18 @@ When it can't tell, it prints nothing on stdout, says why on stderr and exits 1:
 
 ```sh
 cd ~/projects/cli/git-default-branch
-devbox run -- task setup   # uv sync, then links git-default-branch into ~/.local/bin
+devbox run -- task setup   # turns on the git pre-commit hook, builds .venv, links git-default-branch into ~/.local/bin, then direnv allow
 ```
 
 ## Development
 
-```sh
-devbox run -- task check   # ruff, then pytest
-```
+The tools, tasks and their settings come from python-preset-ianf-strict-2, which `pyproject.toml` takes as a dev dependency and `devbox.json` includes, both pinned to its release tag on GitHub.
+
+Before each commit the hook runs `task pre-commit`: it applies ruff's fixes and formatting, then runs ruff, basedpyright, vulture, `uv audit` and the unit tests, and adds the fixers' changes to the commit. Stage everything first (`git add -A`): the hook refuses a commit that leaves changes unstaged or files untracked. `devbox run -- task check` is CI's version: it changes nothing, fails where a fixer would change a file, and runs the integration tests too. `devbox run -- task --list` lists the rest.
+
+Tests are imported by path, so share test helpers through fixtures in `conftest.py`, not by importing it.
+
+To run parallel Claude Code sessions, each in its own worktree, start each with `task agent:start` from the repository root. That needs the agent-worktrees repository checked out at `~/projects/agent-worktrees`; the other tasks work without it. `task setup` links the commands only in the main checkout, never in an agent slot.
 
 ## License
 
