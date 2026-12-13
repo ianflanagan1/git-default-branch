@@ -10,6 +10,20 @@ from pathlib import Path
 
 import pytest
 
+_GIT_HOOK_VARIABLES = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_PREFIX",
+    "GIT_EDITOR",
+    "GIT_AUTHOR_NAME",
+    "GIT_AUTHOR_EMAIL",
+    "GIT_AUTHOR_DATE",
+    "GIT_COMMITTER_NAME",
+    "GIT_COMMITTER_EMAIL",
+    "GIT_COMMITTER_DATE",
+)
+
 
 def run_git(*args: str | Path) -> str:
     """git's output, stripped; fails the test when git fails."""
@@ -26,6 +40,10 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(home / ".config"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("NO_COLOR", "1")
+    # A git hook runs with variables that point git at the repository being committed, and fix
+    # the commit's author and date. Inside the hook they would reach the tests' own repositories.
+    for name in _GIT_HOOK_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
     _ = run_git("config", "--global", "user.name", "test")
     _ = run_git("config", "--global", "user.email", "test@example.com")
     _ = run_git("config", "--global", "commit.gpgsign", "false")
