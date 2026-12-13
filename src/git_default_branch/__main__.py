@@ -11,23 +11,32 @@ says why on stderr and exits 1: it never guesses. Git also runs it as `git defau
 Exit status: 0 printed the branch, 1 couldn't tell or not a repository, 2 usage error.
 """
 
+import argparse
 import sys
 from pathlib import Path
+from typing import final
 
 from cli_kit import cli
 
 from git_default_branch import choose, read, why_unknown
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = cli.ArgumentParser(prog="git-default-branch", description=__doc__)
-    parser.add_argument("repo", nargs="?", default=".", help="default: the current directory")
-    parser.add_argument(
+@final
+class _Arguments(argparse.Namespace):
+    repo: str = "."
+    offline: bool = False
+
+
+def main() -> int:
+    """Runs the command on the arguments it was started with, and returns its exit status."""
+    parser = cli.ArgumentParser("git-default-branch", __doc__, add_help=True)
+    _ = parser.add_argument("repo", nargs="?", default=".", help="default: the current directory")
+    _ = parser.add_argument(
         "--offline",
         action="store_true",
         help="don't ask the remote when its HEAD isn't recorded",
     )
-    args = parser.parse_args(argv)
+    args = parser.parse_args(None, namespace=_Arguments())
     repo = Path(args.repo).resolve()
 
     facts = read(repo, ask_remote=not args.offline)
