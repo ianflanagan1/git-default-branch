@@ -29,7 +29,7 @@ from git_default_branch import default_branch
 branch = default_branch(repo, ask_remote=False)  # str, or None when it can't tell
 ```
 
-`None` covers both "can't tell" and "not a repository": a caller can do the same with either. `read(repo, ask_remote)` gives the facts it went by, `choose(facts)` the decision, and `why_unknown(facts)` a reason for a person to read.
+`None` covers both "can't tell" and "not a repository": a caller can do the same with either. `read(repo, ask_remote=...)` gives the facts it went by, `choose(facts)` the decision, and `why_unknown(facts)` a reason for a person to read.
 
 Depend on it from another tool with:
 

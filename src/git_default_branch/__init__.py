@@ -16,6 +16,7 @@ Otherwise there's no telling, and the answer is None: never a guess.
 The remote is the only one, or origin when there are several.
 """
 
+import contextlib
 import os
 import subprocess
 from collections.abc import Sequence
@@ -74,14 +75,18 @@ def why_unknown(facts: Facts) -> str:
     """Why choose found no default branch, and how to set one, for a person to read."""
     remote = f"{facts.remote} doesn't name one" if facts.remote else "there's no remote"
     found = [name for name in LAST_RESORTS if name in facts.branches]
-    branches = "both main and master exist" if len(found) == 2 else "neither main nor master exists"
+    branches = (
+        "both main and master exist"
+        if len(found) == len(LAST_RESORTS)
+        else "neither main nor master exists"
+    )
     return (
         f"Can't tell the default branch: {remote}, and {branches}. "
         f"Set it with: git config {OVERRIDE} <branch>"
     )
 
 
-def read(repo: Path, ask_remote: bool) -> Facts | None:
+def read(repo: Path, *, ask_remote: bool) -> Facts | None:
     """What repo says about its default branch, or None when it isn't a repository.
 
     With ask_remote, a remote whose HEAD isn't recorded is asked, and its answer recorded.
@@ -95,12 +100,12 @@ def read(repo: Path, ask_remote: bool) -> Facts | None:
     return facts
 
 
-def default_branch(repo: Path, ask_remote: bool) -> str | None:
+def default_branch(repo: Path, *, ask_remote: bool) -> str | None:
     """repo's default branch, or None when nothing says which it is or repo isn't a repository.
 
     With ask_remote, a remote whose HEAD isn't recorded is asked over the network.
     """
-    facts = read(repo, ask_remote)
+    facts = read(repo, ask_remote=ask_remote)
     return choose(facts) if facts else None
 
 
@@ -121,22 +126,25 @@ def _read(repo: Path) -> Facts:
 def _ask(repo: Path, remote: str) -> None:
     """Asks remote which branch its HEAD points to and records it. A remote that can't be
     reached, or wants a password, leaves nothing recorded."""
-    try:
-        subprocess.run(
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        _ = subprocess.run(
             ["git", "-C", str(repo), "remote", "set-head", remote, "--auto"],
             capture_output=True,
             stdin=subprocess.DEVNULL,
             env=_batch_env(),
             timeout=SET_HEAD_TIMEOUT_SECONDS,
+            check=False,
         )
-    except subprocess.TimeoutExpired:
-        pass
 
 
 def _git(repo: Path, *args: str) -> str | None:
     """git's output in repo, stripped, or None when it fails."""
     result = subprocess.run(
-        ["git", "-C", str(repo), *args], capture_output=True, text=True, stdin=subprocess.DEVNULL
+        ["git", "-C", str(repo), *args],
+        capture_output=True,
+        text=True,
+        stdin=subprocess.DEVNULL,
+        check=False,
     )
     if result.returncode != 0:
         return None
