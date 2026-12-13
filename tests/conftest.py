@@ -5,12 +5,14 @@ read, and git's init.defaultBranch unset.
 """
 
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 
-def git(*args: str | Path) -> str:
+def run_git(*args: str | Path) -> str:
+    """git's output, stripped; fails the test when git fails."""
     return subprocess.run(
         ["git", *map(str, args)], check=True, capture_output=True, text=True
     ).stdout.strip()
@@ -24,31 +26,38 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("XDG_CONFIG_HOME", str(home / ".config"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("NO_COLOR", "1")
-    git("config", "--global", "user.name", "test")
-    git("config", "--global", "user.email", "test@example.com")
-    git("config", "--global", "commit.gpgsign", "false")
+    _ = run_git("config", "--global", "user.name", "test")
+    _ = run_git("config", "--global", "user.email", "test@example.com")
+    _ = run_git("config", "--global", "commit.gpgsign", "false")
     return home
 
 
-class Repos:
-    git = staticmethod(git)
-
-    def __init__(self, tmp_path: Path) -> None:
-        self.tmp_path = tmp_path
-
-    def repo(self, name: str, branch: str) -> Path:
-        """A repository with one commit, on branch."""
-        repo = self.tmp_path / name
-        git("init", "--quiet", "--initial-branch", branch, repo)
-        git("-C", repo, "commit", "--quiet", "--allow-empty", "--message", "init")
-        return repo
-
-    def clone(self, origin: Path, name: str) -> Path:
-        clone = self.tmp_path / name
-        git("clone", "--quiet", origin, clone)
-        return clone
+@pytest.fixture
+def git() -> Callable[..., str]:
+    """Runs git with the arguments given, strings or paths, and returns its output, stripped."""
+    return run_git
 
 
 @pytest.fixture
-def repos(tmp_path: Path) -> Repos:
-    return Repos(tmp_path)
+def make_repo(tmp_path: Path) -> Callable[[str, str], Path]:
+    """Makes a repository called name, with one commit, on branch."""
+
+    def make(name: str, branch: str) -> Path:
+        repo = tmp_path / name
+        _ = run_git("init", "--quiet", "--initial-branch", branch, repo)
+        _ = run_git("-C", repo, "commit", "--quiet", "--allow-empty", "--message", "init")
+        return repo
+
+    return make
+
+
+@pytest.fixture
+def make_clone(tmp_path: Path) -> Callable[[Path, str], Path]:
+    """Clones origin into a repository called name."""
+
+    def make(origin: Path, name: str) -> Path:
+        clone = tmp_path / name
+        _ = run_git("clone", "--quiet", origin, clone)
+        return clone
+
+    return make

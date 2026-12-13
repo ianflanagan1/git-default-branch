@@ -1,5 +1,8 @@
 """Behaviour of choosing the default branch from what a repository says about it."""
 
+from collections.abc import Sequence
+from dataclasses import replace
+
 from git_default_branch import Facts, choose, needs_remote, remote_to_ask, why_unknown
 
 
@@ -9,8 +12,8 @@ def facts() -> Facts:
     return Facts(override=None, remote=None, remote_head=None, init_default=None, branches=())
 
 
-def with_(base: Facts, **changes) -> Facts:
-    return Facts(**{**base.__dict__, **changes})
+def with_(base: Facts, **changes: str | Sequence[str] | None) -> Facts:
+    return replace(base, **changes)
 
 
 # --- The order the sources are tried in
