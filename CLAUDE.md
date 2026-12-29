@@ -2,7 +2,7 @@
 
 The decision is `choose`, a pure function of `Facts`; keep git out of it, and test it with plain values in `tests/test_choose.py`. `read` and the command are the shell, covered by tests against real throwaway repositories.
 
-The package ships `py.typed`: repo-settings, worktree-env and repo-tools import it, and their type checker needs it.
+The package ships `py.typed`: repo-settings, stack-worktrees and repo-tools import it, and their type checker needs it.
 
 ## Checks
 
