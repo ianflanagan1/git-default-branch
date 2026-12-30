@@ -83,7 +83,7 @@ def test_a_folder_that_is_not_a_repository_has_none(tmp_path: Path):
     assert default_branch(tmp_path, ask_remote=False) is None
 
 
-def test_a_linked_worktree_has_the_same_default_branch_as_its_main_checkout(
+def test_a_linked_worktree_has_the_same_default_branch_as_its_main_worktree(
     git: Callable[..., str],
     make_repo: Callable[[str, str], Path],
     make_clone: Callable[[Path, str], Path],
